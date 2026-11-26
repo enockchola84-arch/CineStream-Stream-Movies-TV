@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineStream — Stream Movies & TV Series</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            cinema: {
+              bg: '#08090d',
+              surface: '#10121a',
+              card: '#151822',
+              border: 'rgba(255,255,255,0.08)',
+              crimson: '#e50914',
+              crimsonHot: '#ff2a3c',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       CINEMA-GRADE DESIGN TOKENS, SCROLLBARS & MICRO-ANIMATIONS
+       ========================================================================== */
+    :root {
+      --spring-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+      --spring-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: #08090d;
+      color: #f3f4f6;
+      overflow-x: hidden;
+    }
+
+    /* Hide scrollbars on horizontal carousels while preserving scroll */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Custom Page Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #08090d;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f2433;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #e50914;
+    }
+
+    /* Glassmorphic Navbar */
+    .glass-header {
+      background: linear-gradient(180deg, rgba(8, 9, 13, 0.92) 0%, rgba(8, 9, 13, 0.65) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .glass-header.scrolled {
+      background: rgba(8, 9, 13, 0.95);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Hero Vignette Gradients */
+    .hero-vignette-left {
+      background: linear-gradient(90deg, #08090d 0%, rgba(8, 9, 13, 0.88) 38%, rgba(8, 9, 13, 0.25) 75%, rgba(8, 9, 13, 0.1) 100%);
+    }
+    .hero-vignette-bottom {
+      background: linear-gradient(0deg, #08090d 0%, rgba(8, 9, 13, 0.82) 22%, rgba(8, 9, 13, 0) 65%);
+    }
+
+    /* Media Card Hover Elevation */
+    .media-card {
+      transition: transform 0.38s var(--spring-smooth), box-shadow 0.38s var(--spring-smooth), border-color 0.3s ease;
+      will-change: transform;
+    }
+    .media-card:hover {
+      transform: translateY(-6px) scale(1.035);
+      box-shadow: 0 22px 44px -10px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 42, 60, 0.45);
+      z-index: 20;
+    }
+
+    /* Skeleton Shimmer Animation */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton-box {
+      background: linear-gradient(90deg, #12151f 25%, #1c2130 50%, #12151f 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite linear;
+    }
+
+    /* Modal Entrance */
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: scale(0.96) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-modal {
+      animation: modalFadeIn 0.32s var(--spring-smooth) forwards;
+    }
+  </style>
+</head>
+<body class="selection:bg-cinema-crimson selection:text-white">
+
+  <!-- ========================================================================
+       1. STICKY GLASSMORPHIC NAVBAR
+       ======================================================================== -->
+  <header id="main-navbar" class="fixed top-0 inset-x-0 z-40 glass-header transition-all duration-300">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-16 sm:h-[72px] flex items-center justify-between gap-4">
+      
+      <!-- Left: Brand Logo & Primary Navigation -->
+      <div class="flex items-center gap-7">
+        <button onclick="switchMainView('home')" class="flex items-center gap-2.5 group focus:outline-none">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cinema-crimson to-cinema-crimsonHot flex items-center justify-center shadow-[0_0_24px_rgba(229,9,20,0.5)] group-hover:scale-105 transition-transform">
+            <svg class="w-5 h-5 text-white translate-x-[1px]" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5.14v14l11-7-11-7z" />
+            </svg>
+          </div>
+          <span class="font-display font-extrabold text-xl tracking-tight text-white">
+            Cine<span class="text-cinema-crimsonHot">Stream</span>
+          </span>
+        </button>
+
+        <nav class="hidden lg:flex items-center gap-1 text-sm font-medium">
+          <button data-nav-view="home" onclick="switchMainView('home')" class="nav-tab px-3.5 py-2 rounded-lg text-white bg-white/[0.08] transition-colors">
+            Home
+          </button>
+          <button data-nav-view="movies" onclick="switchMainView('movies')" class="nav-tab px-3.5 py-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/[0.05] transition-colors">
+            Movies
+          </button>
+          <button data-nav-view="tv" onclick="switchMainView('tv')" class="nav-tab px-3.5 py-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/[0.05] transition-colors">
+            TV Shows
+          </button>
+          <button data-nav-view="mylist" onclick="switchMainView('mylist')" class="nav-tab px-3.5 py-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/[0.05] transition-colors flex items-center gap-2">
+            <span>My List</span>
+            <span id="nav-mylist-badge" class="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-cinema-crimson text-white">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Right: Multi-Search Bar + TMDB API Status/Settings -->
+      <div class="flex items-center gap-2.5 sm:gap-3.5 flex-1 max-w-md justify-end">
+        <!-- Real-Time Multi-Search Input -->
+        <div class="relative flex-1 max-w-xs sm:max-w-sm" id="search-wrapper">
+          <div class="relative flex items-center">
+            <svg class="w-4 h-4 text-gray-400 absolute left-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="multi-search-input"
+              type="text"
+              autocomplete="off"
+              placeholder="Search movies, TV, actors..."
+              class="w-full pl-10 pr-8 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.09] focus:bg-cinema-surface border border-white/[0.1] focus:border-cinema-crimsonHot text-xs sm:text-sm text-white placeholder-gray-400 focus:outline-none transition-all"
+            />
+            <button id="clear-search-btn" onclick="clearSearch()" aria-label="Clear Search" class="hidden absolute right-2.5 p-1 text-gray-400 hover:text-white">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Instant Search Results Dropdown -->
+          <div id="search-dropdown" class="hidden absolute right-0 mt-2.5 w-[320px] sm:w-[400px] rounded-2xl bg-cinema-surface/95 backdrop-blur-2xl border border-white/[0.12] shadow-[0_24px_60px_rgba(0,0,0,0.9)] overflow-hidden z-50">
+            <div class="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+              <span>Instant Multi-Search</span>
+              <span id="search-mode-tag" class="text-cinema-crimsonHot">TMDB</span>
+            </div>
+            <div id="search-dropdown-results" class="max-h-[380px] overflow-y-auto divide-y divide-white/[0.06]"></div>
+            <button onclick="openFullSearchView()" class="w-full py-2.5 text-center text-xs font-semibold text-white bg-white/[0.04] hover:bg-cinema-crimson transition-colors">
+              View All Search Results →
+            </button>
+          </div>
+        </div>
+
+        <!-- TMDB API Settings Trigger Button -->
+        <button onclick="openApiModal()" class="flex items-center gap-2 px-3 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-xs font-medium text-gray-200 transition-all shrink-0" title="Configure TMDB API Key or Bearer Token">
+          <span id="api-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="api-status-text" class="hidden sm:inline">Demo Mode</span>
+          <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Secondary Nav Strip -->
+    <div class="flex lg:hidden items-center gap-1.5 px-4 py-2 border-t border-white/[0.06] overflow-x-auto no-scrollbar text-xs font-medium">
+      <button data-nav-view="home" onclick="switchMainView('home')" class="nav-tab px-3 py-1.5 rounded-full bg-white/[0.1] text-white shrink-0">Home</button>
+      <button data-nav-view="movies" onclick="switchMainView('movies')" class="nav-tab px-3 py-1.5 rounded-full text-gray-400 shrink-0">Movies</button>
+      <button data-nav-view="tv" onclick="switchMainView('tv')" class="nav-tab px-3 py-1.5 rounded-full text-gray-400 shrink-0">TV Shows</button>
+      <button data-nav-view="mylist" onclick="switchMainView('mylist')" class="nav-tab px-3 py-1.5 rounded-full text-gray-400 shrink-0 flex items-center gap-1.5">
+        <span>My List</span>
+        <span id="mobile-mylist-badge" class="px-1.5 py-0.2 rounded-full bg-cinema-crimson text-white text-[10px]">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       2. INTERACTIVE HERO SPOTLIGHT CAROUSEL
+       ======================================================================== -->
+  <section id="hero-section" class="relative w-full min-h-[78vh] sm:min-h-[84vh] flex items-end pt-24 pb-12 sm:pb-16 overflow-hidden">
+    <!-- Dynamic Backdrop Layer -->
+    <div id="hero-backdrop-container" class="absolute inset-0 z-0">
+      <img id="hero-backdrop-img" src="" alt="Featured Title Backdrop" class="w-full h-full object-cover object-center scale-105 transition-all duration-700" />
+      <div class="absolute inset-0 hero-vignette-left"></div>
+      <div class="absolute inset-0 hero-vignette-bottom"></div>
+    </div>
+
+    <!-- Hero Content Container -->
+    <div class="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 w-full">
+      <div class="max-w-2xl space-y-4 sm:space-y-5">
+        <!-- Spotlight Badges -->
+        <div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
+          <span class="px-2.5 py-1 rounded bg-cinema-crimson text-white uppercase tracking-wider text-[11px] font-bold shadow-lg shadow-cinema-crimson/30">
+            #1 Spotlight
+          </span>
+          <span id="hero-match-score" class="text-emerald-400 font-bold">98% Match</span>
+          <span id="hero-year" class="text-gray-300">2025</span>
+          <span id="hero-media-badge" class="px-2 py-0.5 rounded bg-white/[0.12] border border-white/[0.15] text-gray-200 uppercase text-[10px]">
+            Movie
+          </span>
+          <span id="hero-rating-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/30 text-amber-300">
+            ★ 8.6
+          </span>
+        </div>
+
+        <!-- Title -->
+        <h1 id="hero-title" class="font-display text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.08] drop-shadow-lg">
+          Loading Spotlight...
+        </h1>
+
+        <!-- Overview -->
+        <p id="hero-overview" class="text-sm sm:text-base text-gray-300 leading-relaxed line-clamp-3 max-w-xl">
+          Discover critically acclaimed blockbusters, original series, and theatrical premieres in ultra-high definition.
+        </p>
+
+        <!-- Hero Action Buttons -->
+        <div class="pt-2 flex flex-wrap items-center gap-3">
+          <button id="hero-watch-trailer-btn" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-cinema-crimson hover:bg-cinema-crimsonHot text-white font-semibold text-sm shadow-[0_8px_30px_rgba(229,9,20,0.45)] hover:scale-[1.02] active:scale-[0.98] transition-all">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5.14v14l11-7-11-7z" />
+            </svg>
+            <span>Watch Trailer</span>
+          </button>
+
+          <button id="hero-mylist-btn" class="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-white/[0.12] hover:bg-white/[0.2] backdrop-blur-md border border-white/[0.18] text-white font-semibold text-sm transition-all">
+            <span id="hero-mylist-icon">+</span>
+            <span id="hero-mylist-label">My List</span>
+          </button>
+
+          <button id="hero-details-btn" class="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl bg-cinema-surface/80 hover:bg-cinema-surface border border-white/[0.12] text-gray-200 hover:text-white font-medium text-sm transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>More Info</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Carousel Controls & Slide Indicators -->
+      <div class="mt-8 sm:mt-10 flex items-center justify-between">
+        <div id="hero-indicators" class="flex items-center gap-2"></div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="prevHeroSlide()" aria-label="Previous Spotlight" class="p-2.5 rounded-full bg-white/[0.08] hover:bg-white/[0.18] border border-white/[0.12] text-white backdrop-blur-md transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <button onclick="nextHeroSlide()" aria-label="Next Spotlight" class="p-2.5 rounded-full bg-white/[0.08] hover:bg-white/[0.18] border border-white/[0.12] text-white backdrop-blur-md transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       3. MAIN CONTENT AREA (GENRE PILLS, CAROUSELS, SEARCH & MY LIST VIEWS)
+       ======================================================================== -->
+  <main class="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pb-24 space-y-12">
+
+    <!-- Genre Filter Pills Bar -->
+    <section id="genre-bar-section" class="pt-2">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2" id="genre-pills-container">
+        <button data-genre="all" onclick="selectGenre('all')" class="genre-pill active px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-cinema-crimson text-white shadow-lg shadow-cinema-crimson/25 shrink-0 transition-all">
+          All Genres
+        </button>
+        <button data-genre="28" onclick="selectGenre('28')" class="genre-pill px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-cinema-card hover:bg-white/[0.1] border border-white/[0.08] text-gray-300 shrink-0 transition-all">
+          Action
+        </button>
+        <button data-genre="878" onclick="selectGenre('878')" class="genre-pill px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-cinema-card hover:bg-white/[0.1] border border-white/[0.08] text-gray-300 shrink-0 transition-all">
+          Sci-Fi
+        </button>
+        <button data-genre="18" onclick="selectGenre('18')" class="genre-pill px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-cinema-card hover:bg-white/[0.1] border border-white/[0.08] text-gray-300 shrink-0 transition-all">
+          Drama
+        </button>
+        <button data-genre="53" onclick="selectGenre('53')" class="genre-pill px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-cinema-card hover:bg-white/[0.1] border border-white/[0.08] text-gray-300 shrink-0 transition-all">
+          Thriller
+        </button>
+        <button data-genre="35" onclick="selectGenre('35')" class="genre-pill px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-cinema-card hover:bg-white/[0.1] border border-white/[0.08] text-gray-300 shrink-0 transition-all">
+          Comedy
+        </button>
+        <button data-genre="16" onclick="selectGenre('16')" class="genre-pill px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-cinema-card hover:bg-white/[0.1] border border-white/[0.08] text-gray-300 shrink-0 transition-all">
+          Animation
+        </button>
+        <button data-genre="99" onclick="selectGenre('99')" class="genre-pill px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-cinema-card hover:bg-white/[0.1] border border-white/[0.08] text-gray-300 shrink-0 transition-all">
+          Documentary
+        </button>
+      </div>
+    </section>
+
+    <!-- DEDICATED FILTERED / SEARCH / MY LIST GRID VIEW (Hidden on default Home) -->
+    <section id="filtered-grid-section" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
+        <div>
+          <h2 id="filtered-grid-title" class="font-display text-2xl sm:text-3xl font-bold text-white">Results</h2>
+          <p id="filtered-grid-subtitle" class="text-xs sm:text-sm text-gray-400 mt-1">Showing curated titles</p>
+        </div>
+        <button onclick="resetToHome()" class="self-start sm:self-auto px-4 py-2 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.1] text-xs font-semibold text-white transition-colors">
+          ← Back to Browse
+        </button>
+      </div>
+      <div id="filtered-grid-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5"></div>
+    </section>
+
+    <!-- HOME MULTI-CAROUSEL CATALOG -->
+    <div id="home-carousels-wrapper" class="space-y-12">
+
+      <!-- Row 1: Trending Now (with Day / Week Toggle) -->
+      <section class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <h2 class="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">Trending Now</h2>
+            <!-- Day / Week Switch -->
+            <div class="inline-flex items-center p-1 rounded-full bg-cinema-card border border-white/[0.08] text-xs font-semibold">
+              <button id="trend-day-btn" onclick="switchTrendingWindow('day')" class="px-3 py-1 rounded-full bg-cinema-crimson text-white transition-all">
+                Today
+              </button>
+              <button id="trend-week-btn" onclick="switchTrendingWindow('week')" class="px-3 py-1 rounded-full text-gray-400 hover:text-white transition-all">
+                This Week
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button onclick="scrollCarousel('row-trending', -1)" aria-label="Scroll Left" class="p-2 rounded-lg bg-cinema-card hover:bg-white/[0.12] border border-white/[0.08] text-gray-300 hover:text-white">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+            </button>
+            <button onclick="scrollCarousel('row-trending', 1)" aria-label="Scroll Right" class="p-2 rounded-lg bg-cinema-card hover:bg-white/[0.12] border border-white/[0.08] text-gray-300 hover:text-white">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+            </button>
+          </div>
+        </div>
+        <div id="row-trending" class="flex gap-4 overflow-x-auto no-scrollbar py-2 scroll-smooth"></div>
+      </section>
+
+      <!-- Row 2: Popular Movies -->
+      <section class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">Popular Movies</h2>
+          <div class="flex items-center gap-1.5">
+            <button onclick="scrollCarousel('row-popular-movies', -1)" aria-label="Scroll Left" class="p-2 rounded-lg bg-cinema-card hover:bg-white/[0.12] border border-white/[0.08] text-gray-300 hover:text-white">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+            </button>
+            <button onclick="scrollCarousel('row-popular-movies', 1)" aria-label="Scroll Right" class="p-2 rounded-lg bg-cinema-card hover:bg-white/[0.12] border border-white/[0.08] text-gray-300 hover:text-white">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+            </button>
+          </div>
+        </div>
+        <div id="row-popular-movies" class="flex gap-4 overflow-x-auto no-scrollbar py-2 scroll-smooth"></div>
+      </section>
+
+      <!-- Row 3: Top Rated TV Series -->
+      <section class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">Top Rated TV Series</h2>
+          <div class="flex items-center gap-1.5">
+            <button onclick="scrollCarousel('row-top-tv', -1)" aria-label="Scroll Left" class="p-2 rounded-lg bg-cinema-card hover:bg-white/[0.12] border border-white/[0.08] text-gray-300 hover:text-white">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+            </button>
+            <button onclick="scrollCarousel('row-top-tv', 1)" aria-label="Scroll Right" class="p-2 rounded-lg bg-cinema-card hover:bg-white/[0.12] border border-white/[0.08] text-gray-300 hover:text-white">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+            </button>
+          </div>
+        </div>
+        <div id="row-top-tv" class="flex gap-4 overflow-x-auto no-scrollbar py-2 scroll-smooth"></div>
+      </section>
+
+      <!-- Row 4: Upcoming Releases -->
+      <section class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">Upcoming Theatrical Releases</h2>
+          <div class="flex items-center gap-1.5">
+            <button onclick="scrollCarousel('row-upcoming', -1)" aria-label="Scroll Left" class="p-2 rounded-lg bg-cinema-card hover:bg-white/[0.12] border border-white/[0.08] text-gray-300 hover:text-white">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+            </button>
+            <button onclick="scrollCarousel('row-upcoming', 1)" aria-label="Scroll Right" class="p-2 rounded-lg bg-cinema-card hover:bg-white/[0.12] border border-white/[0.08] text-gray-300 hover:text-white">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+            </button>
+          </div>
+        </div>
+        <div id="row-upcoming" class="flex gap-4 overflow-x-auto no-scrollbar py-2 scroll-smooth"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       4. FOOTER WITH TMDB ATTRIBUTION
+       ======================================================================== -->
+  <footer class="border-t border-white/[0.08] bg-[#06070a] py-10 px-4 sm:px-6 lg:px-10 text-xs text-gray-500">
+    <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <span class="font-display font-bold text-sm text-white">Cine<span class="text-cinema-crimsonHot">Stream</span></span>
+        <span>•</span>
+        <span>Cinema-Grade Discovery & Streaming Hub</span>
+      </div>
+      <p class="text-center sm:text-right">
+        Powered by <span class="text-gray-300 font-medium">TMDB API v3</span>. This product uses the TMDB API but is not endorsed or certified by TMDB.
+      </p>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       5. RICH DETAIL & YOUTUBE TRAILER MODAL
+       ======================================================================== -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-start justify-center overflow-y-auto bg-black/85 backdrop-blur-md p-3 sm:p-6 lg:p-10">
+    <div id="detail-modal-card" class="animate-modal relative w-full max-w-5xl rounded-3xl bg-cinema-surface border border-white/[0.12] shadow-[0_32px_90px_rgba(0,0,0,0.95)] overflow-hidden my-auto">
+      
+      <!-- Close Button -->
+      <button onclick="closeDetailModal()" aria-label="Close Details" class="absolute top-4 right-4 z-30 w-10 h-10 rounded-full bg-black/70 hover:bg-cinema-crimson text-white flex items-center justify-center border border-white/[0.15] transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <!-- Top Media Stage: Backdrop OR Embedded YouTube Trailer -->
+      <div class="relative w-full aspect-video max-h-[480px] bg-black overflow-hidden">
+        <!-- Backdrop View -->
+        <div id="modal-backdrop-stage" class="relative w-full h-full">
+          <img id="modal-backdrop-img" src="" alt="Backdrop" class="w-full h-full object-cover" />
+          <div class="absolute inset-0 bg-gradient-to-t from-cinema-surface via-cinema-surface/40 to-transparent"></div>
+          <button id="modal-play-trailer-overlay" onclick="playModalTrailer()" class="absolute inset-0 m-auto w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-cinema-crimson/90 hover:bg-cinema-crimsonHot text-white flex items-center justify-center shadow-[0_0_40px_rgba(229,9,20,0.7)] hover:scale-110 transition-all">
+            <svg class="w-8 h-8 translate-x-[2px]" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5.14v14l11-7-11-7z" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- YouTube Iframe Player View -->
+        <div id="modal-trailer-stage" class="hidden w-full h-full bg-black">
+          <iframe
+            id="modal-youtube-iframe"
+            class="w-full h-full"
+            src=""
+            title="YouTube Trailer Player"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen
+          ></iframe>
+        </div>
+      </div>
+
+      <!-- Modal Content Body -->
+      <div class="p-6 sm:p-8 lg:p-10 space-y-8">
+        <!-- Header Info + Score Ring + Actions -->
+        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+          <div class="space-y-3 max-w-2xl">
+            <div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
+              <span id="modal-media-type" class="px-2.5 py-0.5 rounded bg-cinema-crimson text-white uppercase">Movie</span>
+              <span id="modal-release-date" class="text-gray-300">2025</span>
+              <span>•</span>
+              <span id="modal-runtime" class="text-gray-300">2h 18m</span>
+              <span id="modal-status-pill" class="px-2 py-0.5 rounded bg-white/[0.08] text-gray-300">Released</span>
+            </div>
+
+            <h2 id="modal-title" class="font-display text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+              Title
+            </h2>
+            <p id="modal-tagline" class="text-xs sm:text-sm italic text-gray-400"></p>
+
+            <!-- Genre Tags -->
+            <div id="modal-genres" class="flex flex-wrap gap-2 pt-1"></div>
+          </div>
+
+          <!-- User Score Ring & Action Buttons -->
+          <div class="flex flex-wrap items-center gap-4 shrink-0">
+            <!-- SVG Circular Score Ring -->
+            <div class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-cinema-card border border-white/[0.08]">
+              <div class="relative w-12 h-12 flex items-center justify-center">
+                <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
+                  <circle cx="24" cy="24" r="20" stroke="rgba(255,255,255,0.1)" stroke-width="4" fill="none" />
+                  <circle id="modal-score-circle" cx="24" cy="24" r="20" stroke="#10b981" stroke-width="4" fill="none" stroke-dasharray="125.6" stroke-dashoffset="25" stroke-linecap="round" />
+                </svg>
+                <span id="modal-score-text" class="absolute text-xs font-bold text-white">85%</span>
+              </div>
+              <div class="text-xs">
+                <p class="font-bold text-white">User Score</p>
+                <p id="modal-vote-count" class="text-gray-400">2.4k votes</p>
+              </div>
+            </div>
+
+            <button id="modal-trailer-toggle-btn" onclick="playModalTrailer()" class="px-5 py-3 rounded-xl bg-cinema-crimson hover:bg-cinema-crimsonHot text-white text-xs sm:text-sm font-semibold shadow-lg shadow-cinema-crimson/30 transition-all">
+              ▶ Watch Trailer
+            </button>
+
+            <button id="modal-mylist-btn" class="px-5 py-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/[0.12] text-white text-xs sm:text-sm font-semibold transition-all">
+              + My List
+            </button>
+          </div>
+        </div>
+
+        <!-- Overview & Streaming Watch Providers -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-2 border-t border-white/[0.08]">
+          <div class="lg:col-span-2 space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Synopsis</h3>
+            <p id="modal-overview" class="text-sm sm:text-base text-gray-200 leading-relaxed"></p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-cinema-card border border-white/[0.08] space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Where to Stream</h3>
+            <div id="modal-providers" class="flex flex-wrap gap-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Top Billed Cast -->
+        <div class="space-y-3 pt-2 border-t border-white/[0.08]">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Top Billed Cast</h3>
+          <div id="modal-cast-list" class="flex gap-3.5 overflow-x-auto no-scrollbar pb-2"></div>
+        </div>
+
+        <!-- More Like This Recommendations -->
+        <div class="space-y-3 pt-2 border-t border-white/[0.08]">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">More Like This</h3>
+          <div id="modal-similar-list" class="grid grid-cols-2 sm:grid-cols-4 gap-3.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       6. TMDB API SETTINGS MODAL
+       ======================================================================== -->
+  <div id="api-settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div class="animate-modal relative w-full max-w-lg rounded-3xl bg-cinema-surface border border-white/[0.12] p-6 sm:p-8 shadow-2xl space-y-6">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-cinema-crimsonHot">TMDB API v3 / v4 Configuration</span>
+          <h3 class="font-display text-xl sm:text-2xl font-bold text-white mt-1">Connect Live TMDB Data</h3>
+        </div>
+        <button onclick="closeApiModal()" class="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/[0.08]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+        CineStream works out-of-the-box with our curated cinema catalog. Enter your free <strong class="text-white">TMDB API Key (v3)</strong> or <strong class="text-white">API Read Access Token (v4 Bearer)</strong> to unlock real-time global search, live trending charts, and full cast/provider metadata.
+      </p>
+
+      <form onsubmit="saveApiCredentials(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1.5">Auth Method</label>
+          <select id="tmdb-auth-type" class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-bg border border-white/[0.12] text-sm text-white focus:outline-none focus:border-cinema-crimsonHot">
+            <option value="v3">API Key (v3 auth — ?api_key=...)</option>
+            <option value="v4">API Read Access Token (v4 Bearer Header)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 mb-1.5">API Key or Bearer Token</label>
+          <input
+            id="tmdb-credential-input"
+            type="text"
+            placeholder="Paste your TMDB API key or eyJhbGciOi..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-bg border border-white/[0.12] text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cinema-crimsonHot"
+          />
+        </div>
+
+        <div id="api-feedback-msg" class="hidden text-xs p-3 rounded-xl"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <button type="button" onclick="clearApiCredentials()" class="px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-gray-300 transition-colors">
+            Reset to Demo Catalog
+          </button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-cinema-crimson hover:bg-cinema-crimsonHot text-white text-xs sm:text-sm font-semibold shadow-lg shadow-cinema-crimson/30 transition-all">
+            Save & Connect TMDB
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       7. TOAST NOTIFICATION BANNER
+       ======================================================================== -->
+  <div id="toast-banner" class="fixed bottom-6 right-6 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-cinema-card border border-white/[0.15] shadow-2xl text-xs sm:text-sm font-medium text-white">
+    <span class="w-2 h-2 rounded-full bg-cinema-crimsonHot"></span>
+    <span id="toast-message">Updated My List</span>
+  </div>
+
+  <!-- ========================================================================
+       JAVASCRIPT: TMDB API ENGINE, FALLBACK CATALOG, SEARCH, CAROUSELS & MODAL
+       ======================================================================== -->
+  <script>
+    /* ------------------------------------------------------------------------
+       1. CONFIGURATION & BUILT-IN HIGH-RESOLUTION FALLBACK CATALOG
+       ------------------------------------------------------------------------ */
+    const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+    const TMDB_IMG_ORIGINAL = 'https://image.tmdb.org/t/p/original';
+    const TMDB_IMG_W500 = 'https://image.tmdb.org/t/p/w500';
+    const TMDB_IMG_W185 = 'https://image.tmdb.org/t/p/w185';
+
+    // Curated high-resolution fallback catalog using real TMDB image paths & YouTube trailer keys
+    const FALLBACK_CATALOG = [
+      {
+        id: 693134,
+        media_type: 'movie',
+        title: 'Dune: Part Two',
+        tagline: 'Long live the fighters.',
+        overview: 'Follow the mythic journey of Paul Atreides as he unites with Chani and the Fremen while on a path of revenge against the conspirators who destroyed his family.',
+        backdrop_path: '/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg',
+        poster_path: '/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg',
+        release_date: '2024-02-27',
+        vote_average: 8.3,
+        vote_count: 5840,
+        runtime: 166,
+        genre_ids: [878, 12, 28],
+        genres: [{ id: 878, name: 'Science Fiction' }, { id: 12, name: 'Adventure' }],
+        trailer_key: 'Way9Dexny3w',
+        providers: ['Max', 'Amazon Prime', 'Apple TV'],
+        cast: [
+          { name: 'Timothée Chalamet', character: 'Paul Atreides', profile_path: '/BE2sdjpgsa2rNTFa66f7upkaOP.jpg' },
+          { name: 'Zendaya', character: 'Chani', profile_path: '/cbCib145123213.jpg' },
+          { name: 'Rebecca Ferguson', character: 'Lady Jessica', profile_path: '/lJloTOheuQSirSLXNA3JHsrMNfH.jpg' },
+          { name: 'Austin Butler', character: 'Feyd-Rautha', profile_path: '/atdAs4pZB5kf972.jpg' }
+        ]
+      },
+      {
+        id: 872585,
+        media_type: 'movie',
+        title: 'Oppenheimer',
+        tagline: 'The world forever changes.',
+        overview: 'The story of J. Robert Oppenheimer’s role in the development of the atomic bomb during World War II and the moral fallout that reshaped modern geopolitics.',
+        backdrop_path: '/fm6KqXpk3M2HVveHwCrBSSBaO0V.jpg',
+        poster_path: '/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg',
+        release_date: '2023-07-19',
+        vote_average: 8.1,
+        vote_count: 9120,
+        runtime: 181,
+        genre_ids: [18, 36, 53],
+        genres: [{ id: 18, name: 'Drama' }, { id: 53, name: 'Thriller' }],
+        trailer_key: 'uYPbbksJxIg',
+        providers: ['Peacock', 'Apple TV', 'Prime Video'],
+        cast: [
+          { name: 'Cillian Murphy', character: 'J. Robert Oppenheimer', profile_path: '/dm6V24NjjvjMiCtbMkc8Y2WPm2e.jpg' },
+          { name: 'Emily Blunt', character: 'Kitty Oppenheimer', profile_path: '/5nCSG5TL1bP1geD8aaBfaLnLLCD.jpg' },
+          { name: 'Matt Damon', character: 'Leslie Groves', profile_path: '/elSlNgV8xVifsbHpFsqrPGxJToZ.jpg' },
+          { name: 'Robert Downey Jr.', character: 'Lewis Strauss', profile_path: '/im9SAqJPZKEbVZGmjXuLI4O7RvM.jpg' }
+        ]
+      },
+      {
+        id: 94997,
+        media_type: 'tv',
+        name: 'House of the Dragon',
+        tagline: 'All must choose.',
+        overview: 'The Targaryen dynasty is at the absolute apex of its power, with more than 15 dragons under their yoke. Most empires crumble from such heights—for the Targaryens, their slow fall begins when King Viserys breaks with a century of tradition.',
+        backdrop_path: '/etj8E2o0Bud0HkONVQPjyCkIhoe.jpg',
+        poster_path: '/t9XkeE7HzOsdQcDDDapDYh8Rrmt.jpg',
+        first_air_date: '2022-08-21',
+        vote_average: 8.4,
+        vote_count: 4910,
+        number_of_seasons: 2,
+        genre_ids: [10765, 18, 10759],
+        genres: [{ id: 18, name: 'Drama' }, { id: 28, name: 'Action & Adventure' }],
+        trailer_key: 'DotnJ7tTA34',
+        providers: ['Max', 'Sky Atlantic'],
+        cast: [
+          { name: 'Emma D’Arcy', character: 'Rhaenyra Targaryen', profile_path: '/y8e4234.jpg' },
+          { name: 'Matt Smith', character: 'Daemon Targaryen', profile_path: '/xr2GSp8tdrlzoTEJbJRWc2D4.jpg' },
+          { name: 'Olivia Cooke', character: 'Alicent Hightower', profile_path: '/y234234.jpg' }
+        ]
+      },
+      {
+        id: 569094,
+        media_type: 'movie',
+        title: 'Spider-Man: Across the Spider-Verse',
+        tagline: 'It’s how you wear the mask that matters.',
+        overview: 'After reuniting with Gwen Stacy, Brooklyn’s full-time, friendly neighborhood Spider-Man is catapulted across the Multiverse, where he encounters the Spider Society.',
+        backdrop_path: '/4HodYYKEIsGOdinkGi2Ucz6X9i0.jpg',
+        poster_path: '/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg',
+        release_date: '2023-05-31',
+        vote_average: 8.4,
+        vote_count: 6820,
+        runtime: 140,
+        genre_ids: [16, 28, 12, 878],
+        genres: [{ id: 16, name: 'Animation' }, { id: 28, name: 'Action' }, { id: 878, name: 'Sci-Fi' }],
+        trailer_key: 'cqGjhVJWtEg',
+        providers: ['Netflix', 'Apple TV'],
+        cast: [
+          { name: 'Shameik Moore', character: 'Miles Morales (voice)', profile_path: '/uJNaSTsfBOvtFWsPP23zNthknsB.jpg' },
+          { name: 'Hailee Steinfeld', character: 'Gwen Stacy (voice)', profile_path: '/dxSDWkiVaC6JYjrV3XRAZI7HOSS.jpg' },
+          { name: 'Oscar Isaac', character: 'Miguel O’Hara (voice)', profile_path: '/dW5U5yrIIPmMjRThR9KT2xH6nTz.jpg' }
+        ]
+      },
+      {
+        id: 100088,
+        media_type: 'tv',
+        name: 'The Last of Us',
+        tagline: 'When you’re lost in the darkness, look for the light.',
+        overview: 'Twenty years after modern civilization has been destroyed, Joel, a hardened survivor, is hired to smuggle Ellie, a 14-year-old girl, out of an oppressive quarantine zone.',
+        backdrop_path: '/uDgy6hyPd82kOHh6I95FLtLnj6p.jpg',
+        poster_path: '/uKvVjHNqB5VmOrdxqAt2F7J78ED.jpg',
+        first_air_date: '2023-01-15',
+        vote_average: 8.6,
+        vote_count: 5210,
+        number_of_seasons: 2,
+        genre_ids: [18, 10759, 878],
+        genres: [{ id: 18, name: 'Drama' }, { id: 878, name: 'Sci-Fi' }],
+        trailer_key: 'uLtkt8BonwM',
+        providers: ['Max', 'Prime Video'],
+        cast: [
+          { name: 'Pedro Pascal', character: 'Joel Miller', profile_path: '/9VYK7oxcqhjd5LAH6IXJ3XzOlIX.jpg' },
+          { name: 'Bella Ramsey', character: 'Ellie Williams', profile_path: '/4W2i73123.jpg' }
+        ]
+      },
+      {
+        id: 157336,
+        media_type: 'movie',
+        title: 'Interstellar',
+        tagline: 'Mankind was born on Earth. It was never meant to die here.',
+        overview: 'The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.',
+        backdrop_path: '/xJHokMbljvjADYdit5fK5VQsXEG.jpg',
+        poster_path: '/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg',
+        release_date: '2014-11-05',
+        vote_average: 8.4,
+        vote_count: 35400,
+        runtime: 169,
+        genre_ids: [12, 18, 878],
+        genres: [{ id: 878, name: 'Science Fiction' }, { id: 18, name: 'Drama' }],
+        trailer_key: 'zSWdZVtXT7E',
+        providers: ['Paramount+', 'Prime Video', 'Apple TV'],
+        cast: [
+          { name: 'Matthew McConaughey', character: 'Cooper', profile_path: '/sY2mwpafcwqyYS1sOySu1M2WrYq.jpg' },
+          { name: 'Anne Hathaway', character: 'Brand', profile_path: '/tLelKoPNiyJCSEtQTz1FGv4TLGc.jpg' },
+          { name: 'Jessica Chastain', character: 'Murph', profile_path: '/lodMzLuffpIdjpZFimc78D10969.jpg' }
+        ]
+      },
+      {
+        id: 1396,
+        media_type: 'tv',
+        name: 'Breaking Bad',
+        tagline: 'Change the equation.',
+        overview: 'Walter White, a New Mexico chemistry teacher, is diagnosed with Stage III cancer and given a prognosis of only two years left to live. He becomes filled with a sense of fearlessness and an unrelenting desire to secure his family’s financial future.',
+        backdrop_path: '/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg',
+        poster_path: '/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg',
+        first_air_date: '2008-01-20',
+        vote_average: 8.9,
+        vote_count: 14300,
+        number_of_seasons: 5,
+        genre_ids: [18, 80, 53],
+        genres: [{ id: 18, name: 'Drama' }, { id: 53, name: 'Thriller' }],
+        trailer_key: 'HhesaQXLuRY',
+        providers: ['Netflix', 'Apple TV'],
+        cast: [
+          { name: 'Bryan Cranston', character: 'Walter White', profile_path: '/7Jahy5LZX2Fo8fGJltMreAI49hC.jpg' },
+          { name: 'Aaron Paul', character: 'Jesse Pinkman', profile_path: '/8Ac9uuoYwZoYVAIJfRLzzLsGGJn.jpg' }
+        ]
+      },
+      {
+        id: 1363123,
+        media_type: 'tv',
+        name: 'The Bear',
+        tagline: 'Every second counts.',
+        overview: 'A young chef from the fine dining world returns to Chicago to run his family sandwich shop after a heartbreaking death in his family.',
+        backdrop_path: '/2f823423.jpg',
+        poster_path: '/sHFlbKS3WLqMnp9t2ghADIJFnuQ.jpg',
+        first_air_date: '2022-06-23',
+        vote_average: 8.3,
+        vote_count: 2340,
+        number_of_seasons: 3,
+        genre_ids: [18, 35],
+        genres: [{ id: 18, name: 'Drama' }, { id: 35, name: 'Comedy' }],
+        trailer_key: 'y-cqqAJIXhs',
+        providers: ['Hulu', 'Disney+'],
+        cast: [
+          { name: 'Jeremy Allen White', character: 'Carmy Berzatto', profile_path: '/423423.jpg' },
+          { name: 'Ayo Edebiri', character: 'Sydney Adamu', profile_path: '/523423.jpg' }
+        ]
+      },
+      {
+        id: 95396,
+        media_type: 'tv',
+        name: 'Severance',
+        tagline: 'There’s more to work than life.',
+        overview: 'Mark leads a team of office workers whose memories have been surgically divided between their work and personal lives. When a mysterious colleague appears outside of work, it begins a journey to discover the truth about their jobs.',
+        backdrop_path: '/ixgFmf1X59PUasa2yOCVn82EVvz.jpg',
+        poster_path: '/lFf6LLrQjYldcZItzOkGmMMigP7.jpg',
+        first_air_date: '2022-02-17',
+        vote_average: 8.4,
+        vote_count: 1920,
+        number_of_seasons: 2,
+        genre_ids: [18, 9648, 878, 53],
+        genres: [{ id: 878, name: 'Sci-Fi' }, { id: 53, name: 'Thriller' }, { id: 18, name: 'Drama' }],
+        trailer_key: 'xEQP4VVuyrY',
+        providers: ['Apple TV+'],
+        cast: [
+          { name: 'Adam Scott', character: 'Mark Scout', profile_path: '/b823423.jpg' },
+          { name: 'Britt Lower', character: 'Helly Riggs', profile_path: '/c823423.jpg' }
+        ]
+      },
+      {
+        id: 533535,
+        media_type: 'movie',
+        title: 'Deadpool & Wolverine',
+        tagline: 'Come together.',
+        overview: 'A listless Wade Wilson toils away in civilian life with his days as the morally flexible mercenary, Deadpool, behind him. But when his homeworld faces an existential threat, Wade must reluctantly suit-up again with an even more reluctant Wolverine.',
+        backdrop_path: '/yDHYTfA3R0jFYba16jBB1ef8oIt.jpg',
+        poster_path: '/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg',
+        release_date: '2024-07-24',
+        vote_average: 7.7,
+        vote_count: 5420,
+        runtime: 128,
+        genre_ids: [28, 35, 878],
+        genres: [{ id: 28, name: 'Action' }, { id: 35, name: 'Comedy' }, { id: 878, name: 'Sci-Fi' }],
+        trailer_key: '73_1biulkYk',
+        providers: ['Disney+', 'Apple TV'],
+        cast: [
+          { name: 'Ryan Reynolds', character: 'Wade Wilson / Deadpool', profile_path: '/4SYTH5FdB0dAORV98Nwg3llgVnY.jpg' },
+          { name: 'Hugh Jackman', character: 'Logan / Wolverine', profile_path: '/4Xujtewxqt6aU0Y81tsS9gkjizk.jpg' }
+        ]
+      },
+      {
+        id: 1184918,
+        media_type: 'movie',
+        title: 'The Wild Robot',
+        tagline: 'Discover your true nature.',
+        overview: 'After a shipwreck, an intelligent robot called Roz is stranded on an uninhabited island. To survive the harsh environment, Roz bonds with the island’s animals and cares for an orphaned baby goose.',
+        backdrop_path: '/4zlOPT9CrtIX05bBIkYxNZsm5zN.jpg',
+        poster_path: '/wTnV3PCVW5O92JMrFvvrRcV39RU.jpg',
+        release_date: '2024-09-12',
+        vote_average: 8.5,
+        vote_count: 3120,
+        runtime: 102,
+        genre_ids: [16, 878, 10751],
+        genres: [{ id: 16, name: 'Animation' }, { id: 878, name: 'Sci-Fi' }],
+        trailer_key: '67vbA5ZJdKQ',
+        providers: ['Peacock', 'Apple TV'],
+        cast: [
+          { name: 'Lupita Nyong’o', character: 'Roz (voice)', profile_path: '/y40Wu1T742kynOqtwXASc5Qgm49.jpg' },
+          { name: 'Pedro Pascal', character: 'Fink (voice)', profile_path: '/9VYK7oxcqhjd5LAH6IXJ3XzOlIX.jpg' }
+        ]
+      },
+      {
+        id: 68595,
+        media_type: 'tv',
+        name: 'Planet Earth II',
+        tagline: 'A new perspective on the natural world.',
+        overview: 'David Attenborough presents a documentary series exploring how animals meet the challenges of surviving in the most iconic habitats on earth.',
+        backdrop_path: '/x4U1234.jpg',
+        poster_path: '/t723423.jpg',
+        first_air_date: '2016-11-06',
+        vote_average: 8.9,
+        vote_count: 1450,
+        number_of_seasons: 1,
+        genre_ids: [99],
+        genres: [{ id: 99, name: 'Documentary' }],
+        trailer_key: 'c8aFcHFu8QM',
+        providers: ['BBC iPlayer', 'Discovery+'],
+        cast: [
+          { name: 'David Attenborough', character: 'Narrator', profile_path: '/tt3123.jpg' }
+        ]
+      }
+    ];
+
+    /* ------------------------------------------------------------------------
+       2. APPLICATION STATE
+       ------------------------------------------------------------------------ */
+    const state = {
+      authType: localStorage.getItem('cinestream_tmdb_auth_type') || 'v3',
+      credential: localStorage.getItem('cinestream_tmdb_credential') || '',
+      myList: JSON.parse(localStorage.getItem('cinestream_mylist') || '[]'),
+      heroItems: [],
+      heroIndex: 0,
+      heroTimer: null,
+      trendingWindow: 'day',
+      activeGenre: 'all',
+      activeView: 'home',
+      catalogCache: {
+        trendingDay: [],
+        trendingWeek: [],
+        popularMovies: [],
+        topRatedTV: [],
+        upcomingMovies: []
+      },
+      currentModalItem: null,
+      currentModalTrailerKey: null
+    };
+
+    /* ------------------------------------------------------------------------
+       3. TMDB API SERVICE LAYER (SUPPORTS v3 KEY, v4 BEARER & SMART FALLBACK)
+       ------------------------------------------------------------------------ */
+    function isLiveTmdbConfigured() {
+      return Boolean(state.credential && state.credential.trim().length > 8);
+    }
+
+    async function tmdbFetch(endpoint, params = {}) {
+      if (!isLiveTmdbConfigured()) return null;
+
+      const url = new URL(`${TMDB_BASE_URL}${endpoint}`);
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null) url.searchParams.set(k, v);
+      });
+
+      const headers = { Accept: 'application/json' };
+      if (state.authType === 'v4') {
+        headers['Authorization'] = `Bearer ${state.credential.trim()}`;
+      } else {
+        url.searchParams.set('api_key', state.credential.trim());
+      }
+
+      try {
+        const res = await fetch(url.toString(), { headers });
+        if (!res.ok) throw new Error(`TMDB HTTP ${res.status}`);
+        return await res.json();
+      } catch (err) {
+        console.warn('TMDB fetch fallback triggered:', err.message);
+        return null;
+      }
+    }
+
+    function getPosterUrl(item) {
+      if (item.poster_path && item.poster_path.startsWith('/')) {
+        return `${TMDB_IMG_W500}${item.poster_path}`;
+      }
+      const label = encodeURIComponent(item.title || item.name || 'CineStream');
+      return `https://placehold.co/500x750/151822/f3f4f6?text=${label}`;
+    }
+
+    function getBackdropUrl(item) {
+      if (item.backdrop_path && item.backdrop_path.startsWith('/')) {
+        return `${TMDB_IMG_ORIGINAL}${item.backdrop_path}`;
+      }
+      if (item.poster_path && item.poster_path.startsWith('/')) {
+        return `${TMDB_IMG_ORIGINAL}${item.poster_path}`;
+      }
+      const label = encodeURIComponent(item.title || item.name || 'CineStream');
+      return `https://placehold.co/1600x900/10121a/e50914?text=${label}`;
+    }
+
+    /* ------------------------------------------------------------------------
+       4. INITIALIZATION & DATA HYDRATION
+       ------------------------------------------------------------------------ */
+    document.addEventListener('DOMContentLoaded', () => {
+      updateApiStatusIndicator();
+      updateMyListBadges();
+      setupNavbarScroll();
+      setupSearchListeners();
+      loadAllCatalogSections();
+    });
+
+    function setupNavbarScroll() {
+      const nav = document.getElementById('main-navbar');
+      window.addEventListener('scroll', () => {
+        nav.classList.toggle('scrolled', window.scrollY > 24);
+      });
+    }
+
+    async function loadAllCatalogSections() {
+      // Render skeleton placeholders immediately for snappy perceived performance
+      ['row-trending', 'row-popular-movies', 'row-top-tv', 'row-upcoming'].forEach(id => {
+        renderSkeletonRow(id, 7);
+      });
+
+      if (isLiveTmdbConfigured()) {
+        const [trendDay, trendWeek, popMovies, topTv, upcoming] = await Promise.all([
+          tmdbFetch('/trending/all/day'),
+          tmdbFetch('/trending/all/week'),
+          tmdbFetch('/movie/popular'),
+          tmdbFetch('/tv/top_rated'),
+          tmdbFetch('/movie/upcoming')
+        ]);
+
+        if (trendDay && trendDay.results?.length) {
+          state.catalogCache.trendingDay = trendDay.results;
+          state.catalogCache.trendingWeek = trendWeek?.results || trendDay.results;
+          state.catalogCache.popularMovies = (popMovies?.results || []).map(m => ({ ...m, media_type: 'movie' }));
+          state.catalogCache.topRatedTV = (topTv?.results || []).map(t => ({ ...t, media_type: 'tv' }));
+          state.catalogCache.upcomingMovies = (upcoming?.results || []).map(m => ({ ...m, media_type: 'movie' }));
+        } else {
+          hydrateFallbackCache();
+        }
+      } else {
+        hydrateFallbackCache();
+      }
+
+      // Hydrate Hero Spotlight (top 5 trending items)
+      state.heroItems = state.catalogCache.trendingDay.slice(0, 5);
+      renderHeroSpotlight(0);
+      startHeroAutoplay();
+
+      // Render Carousels
+      renderHomeCarousels();
+    }
+
+    function hydrateFallbackCache() {
+      state.catalogCache.trendingDay = [...FALLBACK_CATALOG];
+      state.catalogCache.trendingWeek = [...FALLBACK_CATALOG].reverse();
+      state.catalogCache.popularMovies = FALLBACK_CATALOG.filter(i => i.media_type === 'movie');
+      state.catalogCache.topRatedTV = FALLBACK_CATALOG.filter(i => i.media_type === 'tv');
+      state.catalogCache.upcomingMovies = [...FALLBACK_CATALOG.filter(i => i.media_type === 'movie')].reverse();
+    }
+
+    function renderHomeCarousels() {
+      const trendingSource = state.trendingWindow === 'day'
+        ? state.catalogCache.trendingDay
+        : state.catalogCache.trendingWeek;
+
+      renderCardRow('row-trending', filterByActiveGenre(trendingSource));
+      renderCardRow('row-popular-movies', filterByActiveGenre(state.catalogCache.popularMovies));
+      renderCardRow('row-top-tv', filterByActiveGenre(state.catalogCache.topRatedTV));
+      renderCardRow('row-upcoming', filterByActiveGenre(state.catalogCache.upcomingMovies));
+    }
+
+    function filterByActiveGenre(items) {
+      if (state.activeGenre === 'all') return items;
+      const gid = Number(state.activeGenre);
+      return items.filter(item => Array.isArray(item.genre_ids) && item.genre_ids.includes(gid));
+    }
+
+    /* ------------------------------------------------------------------------
+       5. HERO SPOTLIGHT CAROUSEL ENGINE
+       ------------------------------------------------------------------------ */
+    function renderHeroSpotlight(index) {
+      if (!state.heroItems.length) return;
+      state.heroIndex = (index + state.heroItems.length) % state.heroItems.length;
+      const item = state.heroItems[state.heroIndex];
+      const mediaType = item.media_type || (item.first_air_date ? 'tv' : 'movie');
+      const title = item.title || item.name || 'Untitled';
+      const year = (item.release_date || item.first_air_date || '2025').slice(0, 4);
+      const score = item.vote_average ? item.vote_average.toFixed(1) : '8.5';
+      const matchPct = Math.min(99, Math.max(82, Math.round((item.vote_average || 8.4) * 11)));
+
+      const backdropImg = document.getElementById('hero-backdrop-img');
+      backdropImg.style.opacity = '0.35';
+      setTimeout(() => {
+        backdropImg.src = getBackdropUrl(item);
+        backdropImg.onerror = () => {
+          backdropImg.src = `https://placehold.co/1600x900/10121a/e50914?text=${encodeURIComponent(title)}`;
+        };
+        backdropImg.style.opacity = '1';
+      }, 140);
+
+      document.getElementById('hero-title').textContent = title;
+      document.getElementById('hero-overview').textContent = item.overview || 'Stream in 4K Ultra HD with Dolby Vision and Spatial Audio.';
+      document.getElementById('hero-year').textContent = year;
+      document.getElementById('hero-match-score').textContent = `${matchPct}% Match`;
+      document.getElementById('hero-media-badge').textContent = mediaType === 'tv' ? 'TV Series' : 'Movie';
+      document.getElementById('hero-rating-badge').textContent = `★ ${score}`;
+
+      // Wire Hero Action Buttons
+      document.getElementById('hero-watch-trailer-btn').onclick = () => openDetailModal(item.id, mediaType, true);
+      document.getElementById('hero-details-btn').onclick = () => openDetailModal(item.id, mediaType, false);
+
+      const inList = isInMyList(item.id, mediaType);
+      const myListBtn = document.getElementById('hero-mylist-btn');
+      document.getElementById('hero-mylist-icon').textContent = inList ? '✓' : '+';
+      document.getElementById('hero-mylist-label').textContent = inList ? 'In My List' : 'My List';
+      myListBtn.onclick = () => {
+        toggleMyList(item);
+        renderHeroSpotlight(state.heroIndex);
+      };
+
+      // Render Slide Indicator Pills
+      const indicatorsEl = document.getElementById('hero-indicators');
+      indicatorsEl.innerHTML = state.heroItems.map((_, i) => `
+        <button onclick="renderHeroSpotlight(${i}); resetHeroAutoplay();" aria-label="Spotlight ${i + 1}"
+          class="h-1.5 rounded-full transition-all duration-300 ${i === state.heroIndex ? 'w-9 bg-cinema-crimsonHot' : 'w-2.5 bg-white/30 hover:bg-white/60'}">
+        </button>
+      `).join('');
+    }
+
+    function nextHeroSlide() {
+      renderHeroSpotlight(state.heroIndex + 1);
+      resetHeroAutoplay();
+    }
+
+    function prevHeroSlide() {
+      renderHeroSpotlight(state.heroIndex - 1);
+      resetHeroAutoplay();
+    }
+
+    function startHeroAutoplay() {
+      if (state.heroTimer) clearInterval(state.heroTimer);
+      state.heroTimer = setInterval(() => {
+        renderHeroSpotlight(state.heroIndex + 1);
+      }, 6500);
+    }
+
+    function resetHeroAutoplay() {
+      startHeroAutoplay();
+    }
+
+    /* ------------------------------------------------------------------------
+       6. CARD RENDERING, SKELETONS & CAROUSEL CONTROLS
+       ------------------------------------------------------------------------ */
+    function renderSkeletonRow(containerId, count = 6) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = Array.from({ length: count }).map(() => `
+        <div class="w-[165px] sm:w-[205px] shrink-0 space-y-2.5">
+          <div class="aspect-[2/3] w-full rounded-2xl skeleton-box"></div>
+          <div class="h-3.5 w-3/4 rounded skeleton-box"></div>
+          <div class="h-3 w-1/2 rounded skeleton-box"></div>
+        </div>
+      `).join('');
+    }
+
+    function buildMediaCardHtml(item, isGrid = false) {
+      const mediaType = item.media_type || (item.first_air_date ? 'tv' : 'movie');
+      const title = item.title || item.name || 'Untitled';
+      const year = (item.release_date || item.first_air_date || '').slice(0, 4);
+      const score = item.vote_average ? item.vote_average.toFixed(1) : 'NR';
+      const inList = isInMyList(item.id, mediaType);
+      const widthClass = isGrid ? 'w-full' : 'w-[165px] sm:w-[205px] shrink-0';
+      const safeItemJson = encodeURIComponent(JSON.stringify({
+        id: item.id,
+        media_type: mediaType,
+        title: item.title || null,
+        name: item.name || null,
+        poster_path: item.poster_path || null,
+        backdrop_path: item.backdrop_path || null,
+        release_date: item.release_date || null,
+        first_air_date: item.first_air_date || null,
+        vote_average: item.vote_average || 0,
+        overview: item.overview || ''
+      }));
+
+      return `
+        <article class="media-card group relative ${widthClass} rounded-2xl bg-cinema-card border border-white/[0.07] overflow-hidden cursor-pointer"
+                 onclick="openDetailModal(${item.id}, '${mediaType}', false)">
+          <div class="relative aspect-[2/3] w-full overflow-hidden bg-cinema-surface">
+            <img
+              src="${getPosterUrl(item)}"
+              alt="${title.replace(/"/g, '&quot;')}"
+              loading="lazy"
+              onerror="this.onerror=null;this.src='https://placehold.co/500x750/151822/f3f4f6?text=${encodeURIComponent(title)}';"
+              class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            <!-- Top Badges -->
+            <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+              <span class="px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-[10px] font-bold uppercase tracking-wider text-gray-200 border border-white/[0.12]">
+                ${mediaType === 'tv' ? 'TV' : 'Movie'}
+              </span>
+              <span class="px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-[11px] font-bold text-amber-400 border border-white/[0.12]">
+                ★ ${score}
+              </span>
+            </div>
+
+            <!-- Quick Hover Overlay Actions -->
+            <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3.5 gap-2">
+              <div class="flex items-center gap-2">
+                <button
+                  onclick="event.stopPropagation(); openDetailModal(${item.id}, '${mediaType}', true)"
+                  class="flex-1 py-2 rounded-lg bg-cinema-crimson hover:bg-cinema-crimsonHot text-white text-xs font-bold flex items-center justify-center gap-1 shadow-lg">
+                  <span>▶ Trailer</span>
+                </button>
+                <button
+                  onclick="event.stopPropagation(); toggleMyListFromEncoded('${safeItemJson}', this)"
+                  title="${inList ? 'Remove from My List' : 'Add to My List'}"
+                  class="w-9 h-9 rounded-lg ${inList ? 'bg-emerald-600 text-white' : 'bg-white/[0.16] hover:bg-white/[0.28] text-white'} backdrop-blur-md flex items-center justify-center font-bold text-sm transition-colors">
+                  ${inList ? '✓' : '+'}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3">
+            <h3 class="text-xs sm:text-sm font-semibold text-white truncate group-hover:text-cinema-crimsonHot transition-colors">
+              ${title}
+            </h3>
+            <div class="mt-1 flex items-center justify-between text-[11px] text-gray-400">
+              <span>${year || 'Featured'}</span>
+              <span>HD • 4K</span>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderCardRow(containerId, items) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      if (!items || !items.length) {
+        container.innerHTML = `<p class="text-xs text-gray-500 py-6">No titles match the selected genre filter in this row.</p>`;
+        return;
+      }
+      container.innerHTML = items.map(item => buildMediaCardHtml(item, false)).join('');
+    }
+
+    function scrollCarousel(containerId, direction) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const offset = Math.max(320, el.clientWidth * 0.78) * direction;
+      el.scrollBy({ left: offset, behavior: 'smooth' });
+    }
+
+    /* ------------------------------------------------------------------------
+       7. NAVIGATION VIEWS, GENRE FILTERING & TRENDING TOGGLE
+       ------------------------------------------------------------------------ */
+    function switchTrendingWindow(win) {
+      state.trendingWindow = win;
+      const dayBtn = document.getElementById('trend-day-btn');
+      const weekBtn = document.getElementById('trend-week-btn');
+      if (win === 'day') {
+        dayBtn.className = 'px-3 py-1 rounded-full bg-cinema-crimson text-white transition-all';
+        weekBtn.className = 'px-3 py-1 rounded-full text-gray-400 hover:text-white transition-all';
+      } else {
+        weekBtn.className = 'px-3 py-1 rounded-full bg-cinema-crimson text-white transition-all';
+        dayBtn.className = 'px-3 py-1 rounded-full text-gray-400 hover:text-white transition-all';
+      }
+      renderCardRow('row-trending', filterByActiveGenre(
+        win === 'day' ? state.catalogCache.trendingDay : state.catalogCache.trendingWeek
+      ));
+    }
+
+    function selectGenre(genreId) {
+      state.activeGenre = genreId;
+      document.querySelectorAll('.genre-pill').forEach(pill => {
+        const active = pill.getAttribute('data-genre') === genreId;
+        pill.className = active
+          ? 'genre-pill active px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-cinema-crimson text-white shadow-lg shadow-cinema-crimson/25 shrink-0 transition-all'
+          : 'genre-pill px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-cinema-card hover:bg-white/[0.1] border border-white/[0.08] text-gray-300 shrink-0 transition-all';
+      });
+
+      if (state.activeView === 'home') {
+        renderHomeCarousels();
+      } else {
+        switchMainView(state.activeView);
+      }
+    }
+
+    function switchMainView(view) {
+      state.activeView = view;
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isTarget = btn.getAttribute('data-nav-view') === view;
+        if (btn.classList.contains('rounded-full')) {
+          btn.className = isTarget
+            ? 'nav-tab px-3 py-1.5 rounded-full bg-cinema-crimson text-white shrink-0'
+            : 'nav-tab px-3 py-1.5 rounded-full text-gray-400 shrink-0';
+        } else {
+          btn.className = isTarget
+            ? 'nav-tab px-3.5 py-2 rounded-lg text-white bg-white/[0.1] transition-colors flex items-center gap-2'
+            : 'nav-tab px-3.5 py-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/[0.05] transition-colors flex items-center gap-2';
+        }
+      });
+
+      const homeWrapper = document.getElementById('home-carousels-wrapper');
+      const gridSection = document.getElementById('filtered-grid-section');
+      const gridTitle = document.getElementById('filtered-grid-title');
+      const gridSubtitle = document.getElementById('filtered-grid-subtitle');
+      const gridContainer = document.getElementById('filtered-grid-container');
+
+      if (view === 'home') {
+        homeWrapper.classList.remove('hidden');
+        gridSection.classList.add('hidden');
+        renderHomeCarousels();
+        return;
+      }
+
+      homeWrapper.classList.add('hidden');
+      gridSection.classList.remove('hidden');
+
+      let items = [];
+      if (view === 'movies') {
+        gridTitle.textContent = 'Explore Movies';
+        gridSubtitle.textContent = 'Blockbusters, critically acclaimed cinema, and upcoming theatrical releases';
+        items = filterByActiveGenre([...state.catalogCache.popularMovies, ...state.catalogCache.upcomingMovies]);
+        // Deduplicate by id
+        items = Array.from(new Map(items.map(i => [i.id, i])).values());
+      } else if (view === 'tv') {
+        gridTitle.textContent = 'Explore TV Series';
+        gridSubtitle.textContent = 'Binge-worthy dramas, sci-fi epics, and top-rated global television';
+        items = filterByActiveGenre(state.catalogCache.topRatedTV);
+      } else if (view === 'mylist') {
+        gridTitle.textContent = 'My Watchlist';
+        gridSubtitle.textContent = `${state.myList.length} saved title${state.myList.length === 1 ? '' : 's'} stored locally in your browser`;
+        items = state.myList;
+      }
+
+      if (!items.length) {
+        gridContainer.innerHTML = `
+          <div class="col-span-full py-16 text-center rounded-2xl bg-cinema-card/60 border border-white/[0.07]">
+            <p class="text-base font-semibold text-white">No titles found here yet</p>
+            <p class="text-xs text-gray-400 mt-1">Click "+ My List" on any movie or show to save it to your personal watchlist.</p>
+          </div>
+        `;
+      } else {
+        gridContainer.innerHTML = items.map(item => buildMediaCardHtml(item, true)).join('');
+      }
+    }
+
+    function resetToHome() {
+      selectGenre('all');
+      switchMainView('home');
+    }
+
+    /* ------------------------------------------------------------------------
+       8. REAL-TIME DEBOUNCED MULTI-SEARCH (/search/multi)
+       ------------------------------------------------------------------------ */
+    let searchDebounceTimer = null;
+    let lastSearchResults = [];
+
+    function setupSearchListeners() {
+      const input = document.getElementById('multi-search-input');
+      const clearBtn = document.getElementById('clear-search-btn');
+      const dropdown = document.getElementById('search-dropdown');
+
+      input.addEventListener('input', (e) => {
+        const q = e.target.value.trim();
+        clearBtn.classList.toggle('hidden', q.length === 0);
+
+        if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+        if (q.length < 2) {
+          dropdown.classList.add('hidden');
+          return;
+        }
+
+        searchDebounceTimer = setTimeout(() => executeMultiSearch(q), 300);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!document.getElementById('search-wrapper').contains(e.target)) {
+          dropdown.classList.add('hidden');
+        }
+      });
+    }
+
+    async function executeMultiSearch(query) {
+      const dropdown = document.getElementById('search-dropdown');
+      const resultsEl = document.getElementById('search-dropdown-results');
+      const modeTag = document.getElementById('search-mode-tag');
+      modeTag.textContent = isLiveTmdbConfigured() ? 'LIVE TMDB' : 'DEMO CATALOG';
+
+      let results = [];
+      if (isLiveTmdbConfigured()) {
+        const data = await tmdbFetch('/search/multi', { query, include_adult: false });
+        if (data && Array.isArray(data.results)) {
+          results = data.results;
+        }
+      }
+
+      if (!results.length) {
+        const lower = query.toLowerCase();
+        results = FALLBACK_CATALOG.filter(item => {
+          const title = (item.title || item.name || '').toLowerCase();
+          const overview = (item.overview || '').toLowerCase();
+          const castMatch = (item.cast || []).some(c => c.name.toLowerCase().includes(lower));
+          return title.includes(lower) || overview.includes(lower) || castMatch;
+        });
+      }
+
+      lastSearchResults = results;
+      dropdown.classList.remove('hidden');
+
+      if (!results.length) {
+        resultsEl.innerHTML = `<div class="p-4 text-xs text-gray-400 text-center">No matches found for "${query}"</div>`;
+        return;
+      }
+
+      resultsEl.innerHTML = results.slice(0, 6).map(item => {
+        const type = item.media_type || (item.first_air_date ? 'tv' : 'movie');
+        const name = item.title || item.name || 'Unknown';
+        const sub = type === 'person'
+          ? `Person • ${item.known_for_department || 'Acting'}`
+          : `${type === 'tv' ? 'TV Series' : 'Movie'} • ${(item.release_date || item.first_air_date || '').slice(0, 4)} • ★ ${(item.vote_average || 0).toFixed(1)}`;
+        const thumb = type === 'person'
+          ? (item.profile_path ? `${TMDB_IMG_W185}${item.profile_path}` : `https://placehold.co/92x138/151822/f3f4f6?text=${encodeURIComponent(name[0] || 'P')}`)
+          : getPosterUrl(item);
+
+        const clickHandler = type === 'person'
+          ? `showToast('Actor: ${name.replace(/'/g, "\\'")}')`
+          : `openDetailModal(${item.id}, '${type}', false); document.getElementById('search-dropdown').classList.add('hidden');`;
+
+        return `
+          <button onclick="${clickHandler}" class="w-full p-3 flex items-center gap-3 hover:bg-white/[0.06] text-left transition-colors">
+            <img src="${thumb}" alt="${name}" class="w-10 h-14 rounded-lg object-cover bg-cinema-card shrink-0" />
+            <div class="min-w-0 flex-1">
+              <p class="text-xs sm:text-sm font-semibold text-white truncate">${name}</p>
+              <p class="text-[11px] text-gray-400 truncate mt-0.5">${sub}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openFullSearchView() {
+      const q = document.getElementById('multi-search-input').value.trim();
+      document.getElementById('search-dropdown').classList.add('hidden');
+      const playableItems = lastSearchResults.filter(i => i.media_type !== 'person');
+
+      document.getElementById('home-carousels-wrapper').classList.add('hidden');
+      const gridSection = document.getElementById('filtered-grid-section');
+      gridSection.classList.remove('hidden');
+      document.getElementById('filtered-grid-title').textContent = `Search Results for "${q}"`;
+      document.getElementById('filtered-grid-subtitle').textContent = `${playableItems.length} movies & TV series matched`;
+      document.getElementById('filtered-grid-container').innerHTML = playableItems.length
+        ? playableItems.map(item => buildMediaCardHtml(item, true)).join('')
+        : `<p class="col-span-full text-sm text-gray-400 py-10 text-center">No playable titles found.</p>`;
+    }
+
+    function clearSearch() {
+      document.getElementById('multi-search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      document.getElementById('search-dropdown').classList.add('hidden');
+      switchMainView('home');
+    }
+
+    /* ------------------------------------------------------------------------
+       9. DETAIL & YOUTUBE TRAILER MODAL (/movie/{id} & /tv/{id})
+       ------------------------------------------------------------------------ */
+    async function openDetailModal(id, mediaType = 'movie', autoPlayTrailer = false) {
+      const modal = document.getElementById('detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+
+      // Reset trailer player stage
+      stopModalTrailer();
+
+      // Lookup local fallback first for instant responsiveness
+      let detail = FALLBACK_CATALOG.find(i => Number(i.id) === Number(id)) || null;
+
+      if (isLiveTmdbConfigured()) {
+        const liveData = await tmdbFetch(`/${mediaType}/${id}`, {
+          append_to_response: 'videos,credits,similar,watch/providers'
+        });
+        if (liveData && (liveData.title || liveData.name)) {
+          detail = liveData;
+        }
+      }
+
+      if (!detail) {
+        detail = FALLBACK_CATALOG[0];
+      }
+
+      state.currentModalItem = { ...detail, media_type: mediaType };
+
+      // Extract YouTube Trailer Key
+      let trailerKey = detail.trailer_key || null;
+      if (detail.videos && Array.isArray(detail.videos.results)) {
+        const ytVideos = detail.videos.results.filter(v => v.site === 'YouTube');
+        const officialTrailer = ytVideos.find(v => v.type === 'Trailer' && v.official)
+          || ytVideos.find(v => v.type === 'Trailer')
+          || ytVideos.find(v => v.type === 'Teaser')
+          || ytVideos[0];
+        if (officialTrailer) trailerKey = officialTrailer.key;
+      }
+      state.currentModalTrailerKey = trailerKey;
+
+      // Populate Modal UI
+      const title = detail.title || detail.name || 'Untitled';
+      const date = detail.release_date || detail.first_air_date || '2025';
+      const runtimeText = mediaType === 'tv'
+        ? `${detail.number_of_seasons || 1} Season${(detail.number_of_seasons || 1) > 1 ? 's' : ''}`
+        : `${Math.floor((detail.runtime || 132) / 60)}h ${(detail.runtime || 132) % 60}m`;
+
+      document.getElementById('modal-backdrop-img').src = getBackdropUrl(detail);
+      document.getElementById('modal-media-type').textContent = mediaType === 'tv' ? 'TV Series' : 'Movie';
+      document.getElementById('modal-release-date').textContent = date;
+      document.getElementById('modal-runtime').textContent = runtimeText;
+      document.getElementById('modal-status-pill').textContent = detail.status || 'Streaming Now';
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-tagline').textContent = detail.tagline ? `“${detail.tagline}”` : '';
+      document.getElementById('modal-overview').textContent = detail.overview || 'No synopsis available.';
+
+      // Genres
+      const genres = detail.genres || [{ name: 'Cinema' }, { name: 'HD' }];
+      document.getElementById('modal-genres').innerHTML = genres.map(g => `
+        <span class="px-3 py-1 rounded-full bg-white/[0.07] border border-white/[0.1] text-xs text-gray-200">${g.name}</span>
+      `).join('');
+
+      // User Score Ring
+      const voteAvg = detail.vote_average || 8.2;
+      const pct = Math.round(voteAvg * 10);
+      const circumference = 125.6;
+      const offset = circumference - (pct / 100) * circumference;
+      const circleEl = document.getElementById('modal-score-circle');
+      circleEl.style.strokeDashoffset = offset;
+      circleEl.style.stroke = pct >= 75 ? '#10b981' : pct >= 55 ? '#f59e0b' : '#ef4444';
+      document.getElementById('modal-score-text').textContent = `${pct}%`;
+      document.getElementById('modal-vote-count').textContent = `${(detail.vote_count || 1200).toLocaleString()} votes`;
+
+      // My List Button in Modal
+      syncModalMyListButton();
+
+      // Watch Providers
+      const providersEl = document.getElementById('modal-providers');
+      let providerNames = detail.providers || [];
+      if (detail['watch/providers']?.results?.US?.flatrate) {
+        providerNames = detail['watch/providers'].results.US.flatrate.map(p => p.provider_name);
+      }
+      providersEl.innerHTML = providerNames.length
+        ? providerNames.map(name => `
+            <span class="px-3 py-1.5 rounded-xl bg-cinema-bg border border-white/[0.1] text-xs font-semibold text-white">
+              ${name}
+            </span>
+          `).join('')
+        : `<span class="text-xs text-gray-400">Available on CineStream On-Demand</span>`;
+
+      // Cast List
+      const castArray = detail.credits?.cast || detail.cast || [];
+      const castEl = document.getElementById('modal-cast-list');
+      castEl.innerHTML = castArray.slice(0, 10).map(person => {
+        const avatar = person.profile_path && person.profile_path.startsWith('/')
+          ? `${TMDB_IMG_W185}${person.profile_path}`
+          : `https://placehold.co/120x120/151822/f3f4f6?text=${encodeURIComponent(person.name?.[0] || 'A')}`;
+        return `
+          <div class="w-28 shrink-0 text-center space-y-1.5">
+            <img src="${avatar}" alt="${person.name}" onerror="this.src='https://placehold.co/120x120/151822/f3f4f6?text=${encodeURIComponent(person.name?.[0] || 'A')}'" class="w-16 h-16 mx-auto rounded-full object-cover border border-white/[0.15]" />
+            <p class="text-xs font-semibold text-white truncate">${person.name}</p>
+            <p class="text-[11px] text-gray-400 truncate">${person.character || ''}</p>
+          </div>
+        `;
+      }).join('');
+
+      // Similar / More Like This
+      const similarArray = detail.similar?.results || FALLBACK_CATALOG.filter(i => i.id !== detail.id).slice(0, 4);
+      document.getElementById('modal-similar-list').innerHTML = similarArray.slice(0, 4).map(sim => {
+        const simType = sim.media_type || mediaType;
+        const simTitle = sim.title || sim.name;
+        return `
+          <button onclick="openDetailModal(${sim.id}, '${simType}', false)" class="group text-left rounded-xl bg-cinema-card border border-white/[0.08] overflow-hidden hover:border-cinema-crimsonHot transition-all">
+            <div class="aspect-video w-full overflow-hidden bg-black">
+              <img src="${getBackdropUrl(sim)}" alt="${simTitle}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            </div>
+            <div class="p-2.5">
+              <p class="text-xs font-semibold text-white truncate">${simTitle}</p>
+              <p class="text-[11px] text-amber-400 mt-0.5">★ ${(sim.vote_average || 8.0).toFixed(1)}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      if (autoPlayTrailer && trailerKey) {
+        playModalTrailer();
+      }
+    }
+
+    function playModalTrailer() {
+      if (!state.currentModalTrailerKey) {
+        showToast('No official YouTube trailer available for this title.');
+        return;
+      }
+      document.getElementById('modal-backdrop-stage').classList.add('hidden');
+      const trailerStage = document.getElementById('modal-trailer-stage');
+      trailerStage.classList.remove('hidden');
+      document.getElementById('modal-youtube-iframe').src =
+        `https://www.youtube.com/embed/${state.currentModalTrailerKey}?autoplay=1&rel=0&modestbranding=1`;
+    }
+
+    function stopModalTrailer() {
+      document.getElementById('modal-youtube-iframe').src = '';
+      document.getElementById('modal-trailer-stage').classList.add('hidden');
+      document.getElementById('modal-backdrop-stage').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      stopModalTrailer();
+      const modal = document.getElementById('detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    document.getElementById('detail-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'detail-modal') closeDetailModal();
+    });
+
+    /* ------------------------------------------------------------------------
+       10. PERSISTENT 'MY LIST' WATCHLIST (LOCALSTORAGE)
+       ------------------------------------------------------------------------ */
+    function isInMyList(id, mediaType) {
+      return state.myList.some(item => Number(item.id) === Number(id) && (item.media_type || 'movie') === mediaType);
+    }
+
+    function toggleMyList(item) {
+      const mediaType = item.media_type || (item.first_air_date ? 'tv' : 'movie');
+      const title = item.title || item.name || 'Title';
+      const existsIdx = state.myList.findIndex(i => Number(i.id) === Number(item.id) && (i.media_type || 'movie') === mediaType);
+
+      if (existsIdx > -1) {
+        state.myList.splice(existsIdx, 1);
+        showToast(`Removed "${title}" from My List`);
+      } else {
+        state.myList.unshift({ ...item, media_type: mediaType });
+        showToast(`Added "${title}" to My List`);
+      }
+
+      localStorage.setItem('cinestream_mylist', JSON.stringify(state.myList));
+      updateMyListBadges();
+      syncModalMyListButton();
+
+      if (state.activeView === 'mylist') {
+        switchMainView('mylist');
+      }
+    }
+
+    function toggleMyListFromEncoded(encoded, btnEl) {
+      const item = JSON.parse(decodeURIComponent(encoded));
+      toggleMyList(item);
+      const added = isInMyList(item.id, item.media_type);
+      btnEl.textContent = added ? '✓' : '+';
+      btnEl.className = `w-9 h-9 rounded-lg ${added ? 'bg-emerald-600 text-white' : 'bg-white/[0.16] hover:bg-white/[0.28] text-white'} backdrop-blur-md flex items-center justify-center font-bold text-sm transition-colors`;
+    }
+
+    function syncModalMyListButton() {
+      const btn = document.getElementById('modal-mylist-btn');
+      if (!btn || !state.currentModalItem) return;
+      const inList = isInMyList(state.currentModalItem.id, state.currentModalItem.media_type);
+      btn.textContent = inList ? '✓ In My List' : '+ My List';
+      btn.onclick = () => toggleMyList(state.currentModalItem);
+    }
+
+    function updateMyListBadges() {
+      const count = state.myList.length;
+      document.getElementById('nav-mylist-badge').textContent = count;
+      document.getElementById('mobile-mylist-badge').textContent = count;
+    }
+
+    /* ------------------------------------------------------------------------
+       11. API SETTINGS MODAL & TOAST HELPERS
+       ------------------------------------------------------------------------ */
+    function openApiModal() {
+      document.getElementById('tmdb-auth-type').value = state.authType;
+      document.getElementById('tmdb-credential-input').value = state.credential;
+      document.getElementById('api-feedback-msg').classList.add('hidden');
+      const modal = document.getElementById('api-settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeApiModal() {
+      const modal = document.getElementById('api-settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function saveApiCredentials(e) {
+      e.preventDefault();
+      const authType = document.getElementById('tmdb-auth-type').value;
+      const cred = document.getElementById('tmdb-credential-input').value.trim();
+      const feedback = document.getElementById('api-feedback-msg');
+
+      state.authType = authType;
+      state.credential = cred;
+      localStorage.setItem('cinestream_tmdb_auth_type', authType);
+      localStorage.setItem('cinestream_tmdb_credential', cred);
+
+      if (!cred) {
+        updateApiStatusIndicator();
+        await loadAllCatalogSections();
+        closeApiModal();
+        showToast('Switched to Built-in Demo Catalog');
+        return;
+      }
+
+      // Verify credentials against TMDB /configuration endpoint
+      const test = await tmdbFetch('/configuration');
+      feedback.classList.remove('hidden');
+      if (test && test.images) {
+        feedback.className = 'text-xs p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300';
+        feedback.textContent = '✓ Connected to TMDB API v3 successfully! Loading live catalog...';
+        updateApiStatusIndicator();
+        await loadAllCatalogSections();
+        setTimeout(closeApiModal, 850);
+      } else {
+        feedback.className = 'text-xs p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300';
+        feedback.textContent = '✕ Could not validate TMDB credential. Check your key/token and auth type.';
+      }
+    }
+
+    async function clearApiCredentials() {
+      state.credential = '';
+      localStorage.removeItem('cinestream_tmdb_credential');
+      document.getElementById('tmdb-credential-input').value = '';
+      updateApiStatusIndicator();
+      await loadAllCatalogSections();
+      closeApiModal();
+      showToast('Reset to Built-in Demo Catalog');
+    }
+
+    function updateApiStatusIndicator() {
+      const dot = document.getElementById('api-status-dot');
+      const text = document.getElementById('api-status-text');
+      if (isLiveTmdbConfigured()) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        text.textContent = 'TMDB Live';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = 'Demo Mode';
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-message').textContent = msg;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }, 2800);
+    }
+
+    // Global Escape key handler for modals
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeDetailModal();
+        closeApiModal();
+      }
+    });
+  </script>
+</body>
+</html>
